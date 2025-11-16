@@ -1,0 +1,37 @@
+# Hyper-Futuristic Biometric Hand-Scan Authentication System
+
+## Description
+A Hyper-Futuristic Biometric Hand-Scan Authentication System built with **Python**, **OpenCV**, and **MediaPipe**. This project captures live hand patterns, allows user registration, performs real-time verification, and displays a **cyberpunk-style animated UI** with dynamic scripting effects. Designed as a hands-on experiment exploring **computer vision** and **biometric authentication** concepts.
+
+> ⚠️ Note: This project is a prototype and is **not meant to replace real biometric systems**. It is intended for learning and experimentation purposes.
+
+## Features
+- Register your hand pattern and store locally
+- Real-time verification against stored hand patterns
+- Dynamic scanning animation and progress bar
+- Cyberpunk-inspired background with animated scripts
+- Popup messages for Registration, Verification, and Access Status
+- Supports re-verification if the initial verification fails
+- Fullscreen UI with high-tech visuals
+
+## How It Works
+1. Place your **right hand** inside the scanning box.
+2. Press **R** to register the hand pattern.
+3. Press **V** to verify your hand.
+4. The system compares live frames with the registered pattern using a **pixel-difference algorithm**.
+5. Displays **Access Granted** or **Verification Failed** with animated feedback.
+6. Press **S** for re-verification if the first attempt fails.
+7. Upon successful verification, a full-screen **Welcome Commander** message is displayed with animated scripting background.
+
+## Technologies Used
+- Python 3.x
+- OpenCV for camera capture and frame processing
+- MediaPipe for hand landmark detection
+- Pygame for creating the futuristic UI and animations
+- Numpy for data handling
+- Pickle for storing registered hand data
+
+## Installation
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/yourusername/hyper-hand-scanner.git
