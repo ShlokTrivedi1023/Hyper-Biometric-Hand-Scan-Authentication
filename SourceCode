@@ -1,0 +1,290 @@
+# ============================================
+# HYPER FUTURISTIC BIOMETRIC SCANNER
+#Glitch_God
+# ============================================
+
+import pygame
+import cv2
+import mediapipe as mp
+import numpy as np
+import random
+import time
+import os
+import pickle
+
+pygame.init()
+
+# =======================
+# SETTINGS
+# =======================
+SCREEN_WIDTH = 1920
+SCREEN_HEIGHT = 1080
+FPS = 60
+
+NEON_BLUE = (0, 240, 255)
+NEON_RED = (255, 80, 80)
+NEON_GREEN = (0, 255, 180)
+BLACK = (0, 0, 0)
+GRAY = (20, 20, 20)
+
+# STATES
+STATE_IDLE = 0
+STATE_REGISTER = 1
+STATE_VERIFY = 2
+STATE_SCANNING = 3
+STATE_ACCESS_GRANTED = 4
+STATE_ACCESS_DENIED = 5
+STATE_WELCOME = 6
+STATE_REVERIFY = 7
+
+current_state = STATE_IDLE
+stored_hand_key = None
+scan_start_time = None
+scan_duration = 2.5
+popup_message = ""
+popup_time = 0
+HAND_FILE = "hand_key.pkl"
+
+# =======================
+# CAMERA & HAND DETECTION
+#Glitch_GOD
+# =======================
+mp_hands = mp.solutions.hands
+detector = mp_hands.Hands(max_num_hands=1, model_complexity=0,
+                          min_detection_confidence=0.5, min_tracking_confidence=0.5)
+camera = cv2.VideoCapture(0)
+
+# =======================
+# PYGAME SETUP
+# =======================
+screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN)
+pygame.display.set_caption("Hyper Biometric Scanner")
+clock = pygame.time.Clock()
+
+FONT_SMALL = pygame.font.SysFont("Consolas", 22)
+FONT_MEDIUM = pygame.font.SysFont("Consolas", 32)
+FONT_LARGE = pygame.font.SysFont("Consolas", 64)
+FONT_HUGE = pygame.font.SysFont("Consolas", 96)
+
+# =======================
+# SCRIPT BACKGROUND
+# =======================
+SCRIPT_LINES = [
+    "Initializing neural uplink…",
+    "Decrypting federated clusters…",
+    "Bypassing authentication grid…",
+    "Syncing temporal nodes…",
+    "Scanning biological pattern…",
+    "Quantum hand-print hash engaged…",
+    "Neon matrix stabilization complete…",
+    "Running deep spectral analysis…",
+    "Opening secure system channels…",
+    "Deploying visual hologram layer…",
+    "Encrypting data streams…",
+    "Optimizing memory grids…",
+    "Launching multi-thread scanning…",
+    "Overclocking security firewalls…",
+    "Analyzing cybernetic patterns…",
+]
+
+class BackgroundScript:
+    def __init__(self, lines=600):
+        self.num_lines = lines
+        self.lines = []
+        self.positions = []
+        self.speeds = []
+        for _ in range(self.num_lines):
+            line = random.choice(SCRIPT_LINES)
+            x = random.randint(0, SCREEN_WIDTH)
+            y = random.randint(0, SCREEN_HEIGHT)
+            speed = random.uniform(4,20)
+            self.lines.append(line)
+            self.positions.append([x,y])
+            self.speeds.append(speed)
+    def update(self):
+        for i in range(len(self.lines)):
+            self.positions[i][0] -= self.speeds[i]
+            if self.positions[i][0] < -SCREEN_WIDTH:
+                self.positions[i][0] = SCREEN_WIDTH
+                self.lines[i] = random.choice(SCRIPT_LINES)
+    def draw(self, surface, font):
+        for i,line in enumerate(self.lines):
+            surface.blit(font.render(line,True,NEON_GREEN),(self.positions[i][0],self.positions[i][1]))
+
+bg_script = BackgroundScript()
+
+# =======================
+# SCANNER BOX
+# SHLOK TRIVEDI PROJECT
+# =======================
+class ScannerBox:
+    def __init__(self, x, y, w=400, h=400):
+        self.w = w
+        self.h = h
+        self.x = x
+        self.y = y
+        self.pulse = 0
+    def draw(self, surface):
+        self.pulse += 0.05
+        glow = int(128 + 127*np.sin(self.pulse))
+        color = (0, glow, 255)
+        thickness = 6
+        pygame.draw.rect(surface, color, (self.x,self.y,self.w,self.h), thickness)
+        # scanning line
+        line_y = self.y + int((self.h)*abs(np.sin(self.pulse*2)))
+        pygame.draw.line(surface, NEON_BLUE, (self.x+5,line_y),(self.x+self.w-5,line_y),3)
+
+scanner_box = ScannerBox(SCREEN_WIDTH//2-200, SCREEN_HEIGHT//2-200)
+
+# =======================
+# DRAW UTILITIES
+# =======================
+def draw_popup_in_box(text, color=NEON_GREEN):
+    pygame.draw.rect(screen, BLACK, (scanner_box.x+5, scanner_box.y+5, scanner_box.w-10, 60))
+    pygame.draw.rect(screen, NEON_BLUE, (scanner_box.x+5, scanner_box.y+5, scanner_box.w-10, 60),2)
+    lines = text.split("\n")
+    for i,line in enumerate(lines):
+        screen.blit(FONT_MEDIUM.render(line,True,color),(scanner_box.x+15,scanner_box.y+10+25*i))
+
+# =======================
+# CAMERA PROCESSING
+#SHLOK TRIVEDI PROJECT
+# =======================
+def extract_hand_keypoints(frame):
+    frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    result = detector.process(frame_rgb)
+    if not result.multi_hand_landmarks:
+        return None
+    hand = result.multi_hand_landmarks[0]
+    points = [(lm.x, lm.y, lm.z) for lm in hand.landmark]
+    return np.array(points).flatten()
+
+def compare_hands(k1, k2):
+    if k1 is None or k2 is None:
+        return 99999
+    return np.linalg.norm(k1 - k2)
+
+def load_hand_key():
+    global stored_hand_key
+    if os.path.exists(HAND_FILE):
+        with open(HAND_FILE,"rb") as f:
+            stored_hand_key = pickle.load(f)
+
+def save_hand_key(key):
+    with open(HAND_FILE,"wb") as f:
+        pickle.dump(key,f)
+
+load_hand_key()
+
+def process_camera():
+    global stored_hand_key,current_state,scan_start_time,popup_message,popup_time
+    ret, frame = camera.read()
+    if not ret or frame is None:
+        return None
+    frame = cv2.flip(frame,1)
+    keypoints = extract_hand_keypoints(frame)
+
+    if current_state == STATE_REGISTER:
+        if keypoints is not None:
+            stored_hand_key = keypoints
+            save_hand_key(stored_hand_key)
+            popup_message = "Registered Successfully!\nPress V to verify"
+            popup_time = time.time()
+            current_state = STATE_IDLE
+    elif current_state == STATE_VERIFY:
+        if keypoints is not None and stored_hand_key is not None:
+            distance = compare_hands(keypoints,stored_hand_key)
+            if distance<0.3:
+                current_state = STATE_SCANNING
+                scan_start_time = time.time()
+            else:
+                current_state = STATE_ACCESS_DENIED
+    elif current_state == STATE_REVERIFY:
+        if keypoints is not None and stored_hand_key is not None:
+            distance = compare_hands(keypoints,stored_hand_key)
+            if distance<0.3:
+                current_state = STATE_SCANNING
+                scan_start_time = time.time()
+            else:
+                current_state = STATE_ACCESS_DENIED
+    return frame
+
+# =======================
+# DRAW STATES
+#SHLOK TRIVEDI PROJECT
+# =======================
+def draw_state(frame):
+    global current_state
+    screen.fill(BLACK)
+    bg_script.update()
+    bg_script.draw(screen,FONT_SMALL)
+
+    # draw camera inside scanner box
+    if frame is not None and current_state not in [STATE_WELCOME, STATE_ACCESS_GRANTED]:
+        frame_resized = cv2.resize(frame, (scanner_box.w, scanner_box.h))
+        frame_rgb = cv2.cvtColor(frame_resized, cv2.COLOR_BGR2RGB)
+        frame_surface = pygame.surfarray.make_surface(np.rot90(frame_rgb))
+        screen.blit(frame_surface, (scanner_box.x, scanner_box.y))
+
+    # draw scanner box overlay
+    if current_state in [STATE_IDLE,STATE_REGISTER,STATE_VERIFY,STATE_SCANNING,STATE_REVERIFY,STATE_ACCESS_DENIED]:
+        scanner_box.draw(screen)
+
+    # draw messages inside box
+    if current_state == STATE_REGISTER:
+        draw_popup_in_box("Place RIGHT hand inside scanner to REGISTER\nRegistering...")
+    elif current_state == STATE_VERIFY:
+        draw_popup_in_box("Place RIGHT hand inside scanner to VERIFY\nVerifying...")
+    elif current_state == STATE_REVERIFY:
+        draw_popup_in_box("Press S to start Reverification")
+    elif current_state == STATE_ACCESS_DENIED:
+        draw_popup_in_box("VERIFICATION FAILED!\nPress S to reverify or R to register")
+    elif current_state == STATE_SCANNING:
+        elapsed = time.time()-scan_start_time
+        progress = min(1.0,elapsed/scan_duration)
+        bar_w,bar_h = scanner_box.w-40,20
+        x = scanner_box.x + 20
+        y = scanner_box.y + scanner_box.h - 40
+        pygame.draw.rect(screen,GRAY,(x,y,bar_w,bar_h))
+        pygame.draw.rect(screen,NEON_BLUE,(x,y,int(bar_w*progress),bar_h))
+        draw_popup_in_box("Scanning...")
+        if progress>=1.0:
+            current_state = STATE_WELCOME
+    elif current_state == STATE_WELCOME:
+        pygame.draw.rect(screen, BLACK, (SCREEN_WIDTH//2-600, SCREEN_HEIGHT//2-200,1200,400))
+        pygame.draw.rect(screen, NEON_BLUE, (SCREEN_WIDTH//2-600, SCREEN_HEIGHT//2-200,1200,400),5)
+        screen.blit(FONT_HUGE.render("WELCOME COMMANDER",True,NEON_GREEN),(SCREEN_WIDTH//2-570,SCREEN_HEIGHT//2-180))
+        screen.blit(FONT_LARGE.render("YOUR SYSTEM IS ONLINE",True,NEON_GREEN),(SCREEN_WIDTH//2-520,SCREEN_HEIGHT//2+20))
+
+# =======================
+# MAIN LOOP
+# SHLOK TRIVEDI PROJECT
+# =======================
+running = True
+while running:
+    clock.tick(FPS)
+    for event in pygame.event.get():
+        if event.type==pygame.QUIT:
+            running=False
+        elif event.type==pygame.KEYDOWN:
+            if event.key==pygame.K_ESCAPE:
+                running=False
+            elif event.key==pygame.K_r:
+                current_state = STATE_REGISTER
+            elif event.key==pygame.K_v:
+                if stored_hand_key is not None:
+                    current_state = STATE_VERIFY
+                else:
+                    popup_message = "No registration found! Please register first."
+                    popup_time = time.time()
+            elif event.key==pygame.K_s:
+                if current_state==STATE_ACCESS_DENIED:
+                    current_state = STATE_REVERIFY
+
+    frame = process_camera()
+    draw_state(frame)
+    pygame.display.flip()
+
+camera.release()
+pygame.quit()
+#Glitch_God.
